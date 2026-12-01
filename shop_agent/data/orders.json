@@ -1,0 +1,11 @@
+{
+  "today": "2026-12-01",
+  "orders": [
+    {"id": "1001", "email": "anna@example.com", "customer": "Anna", "item": "Wireless headphones", "price": 2400, "currency": "UAH", "status": "delivered", "delivered_at": "2026-11-20", "refunded": false},
+    {"id": "1002", "email": "anna@example.com", "customer": "Anna", "item": "Phone case", "price": 350, "currency": "UAH", "status": "delivered", "delivered_at": "2026-09-15", "refunded": false},
+    {"id": "1003", "email": "bohdan@example.com", "customer": "Bohdan", "item": "Smart watch", "price": 5600, "currency": "UAH", "status": "shipped", "delivered_at": null, "refunded": false},
+    {"id": "1004", "email": "bohdan@example.com", "customer": "Bohdan", "item": "USB-C charger", "price": 650, "currency": "UAH", "status": "delivered", "delivered_at": "2026-11-28", "refunded": true},
+    {"id": "1042", "email": "bob@example.com", "customer": "Bob", "item": "Gaming mouse", "price": 1800, "currency": "UAH", "status": "delivered", "delivered_at": "2026-11-05", "refunded": false},
+    {"id": "1050", "email": "olena@example.com", "customer": "Olena", "item": "Laptop stand", "price": 1200, "currency": "UAH", "status": "processing", "delivered_at": null, "refunded": false}
+  ]
+}

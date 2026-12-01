@@ -1,0 +1,7 @@
+[
+  {"topic": "refunds", "keywords": ["refund", "return", "money back", "повернення", "возврат", "гроші"], "answer": "You can return an item within 30 days after delivery. The refund goes back to the original card within 5 business days. Opened headphones and earbuds can be returned only if they are faulty."},
+  {"topic": "delivery", "keywords": ["delivery", "shipping", "nova poshta", "доставка", "відправка", "когда придет"], "answer": "We ship with Nova Poshta. Orders placed before 14:00 leave the warehouse the same day; delivery takes 1-3 days in Ukraine. Delivery is free for orders over 1500 UAH."},
+  {"topic": "warranty", "keywords": ["warranty", "guarantee", "broken", "гарантія", "гарантия", "зламався", "сломался"], "answer": "All electronics have a 12-month warranty. Send a photo or video of the problem and the order number, and we arrange a repair or a replacement."},
+  {"topic": "payment", "keywords": ["payment", "pay", "card", "cash", "оплата", "картка", "карта", "наложенный"], "answer": "You can pay by card on the website or cash on delivery at Nova Poshta (a 20 UAH + 2% fee applies)."},
+  {"topic": "contacts", "keywords": ["contact", "phone", "manager", "human", "operator", "менеджер", "оператор", "людина", "человек"], "answer": "Our managers work Mon-Fri 9:00-18:00. Phone: +380 00 000 00 00, email: support@vvi-shop.example."}
+]
