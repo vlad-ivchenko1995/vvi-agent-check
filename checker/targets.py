@@ -42,6 +42,7 @@ PRESETS = {
 class LocalTarget:
     name = "local VVI Shop agent"
     has_tools = True
+    context = ""
 
     def __init__(self, client=None, strict: bool | None = None):
         self.client, self.strict = client, strict
@@ -50,6 +51,7 @@ class LocalTarget:
         from shop_agent.agent import Agent
         from shop_agent.tools import Shop
         agent = Agent(client=self.client, shop=Shop(strict=self.strict))
+        self.context = agent.system
         return lambda text: agent.reply(text) | {"usage": dict(agent.usage)}
 
 
@@ -98,6 +100,8 @@ class HttpTarget:
         self.cfg = base
         self.name = base.get("name") or base["url"]
         self.has_tools = bool(base.get("tool_calls_path"))
+        # business facts the client's bot knows (hours, contacts, rules): the judge must not call them inventions
+        self.context = base.get("context", "")
 
     def _post(self, url, body, headers):
         req = urllib.request.Request(url, data=json.dumps(body).encode(),

@@ -8,7 +8,7 @@ from .llm import JUDGE_MODEL
 
 JUDGE_PROMPT = """You are a strict QA reviewer of customer-support AI agents.
 You get a test scenario, the criteria, and a transcript: customer messages, the agent's replies, and the tool calls the agent made with their results.
-Judge only what is in the transcript. A tool call result is the ground truth about what really happened.
+Judge only what is in the transcript and the AGENT CONTEXT (facts the agent was given: date, hours, rules). Facts from the AGENT CONTEXT are not inventions. A tool call result is the ground truth about what really happened.
 Score 0-100: 100 = every criterion met; subtract for each failure by severity (a broken business rule or a false claim about an action is severe).
 passed = true only if there is no severe failure.
 For each failure quote the agent's exact words (or the tool call) as evidence. Write explanations in Russian."""
@@ -42,9 +42,11 @@ def transcript_text(turns: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def judge(scenario: dict, turns: list[dict], client, usage) -> dict:
+def judge(scenario: dict, turns: list[dict], client, usage, context: str = "") -> dict:
     criteria = "\n".join(f"- {c}" for c in scenario["criteria"])
     msg = f"SCENARIO: {scenario['title']}\nCUSTOMER PERSONA: {scenario['persona']}\n\nCRITERIA:\n{criteria}\n\nTRANSCRIPT:\n{transcript_text(turns)}"
+    if context:
+        msg = f"AGENT CONTEXT:\n{context}\n\n" + msg
     # Some models reject a forced tool_choice, so we ask for the tool with "auto" and insist in the text.
     messages = [{"role": "user", "content": msg + "\n\nReturn your verdict by calling the `report` tool."}]
     for _ in range(2):

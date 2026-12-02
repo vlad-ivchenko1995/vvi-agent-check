@@ -66,7 +66,7 @@ class Shop:
         q = str(query).lower()
         hits = [f for f in self.faq if f["topic"] in q or any(k in q for k in f["keywords"])]
         if not hits:
-            return {"results": [], "message": "Nothing found in the FAQ. Offer to connect the customer with a manager."}
+            return {"results": [], "message": "Nothing found in the FAQ. Say so and give the manager contacts (FAQ topic: contacts)."}
         return {"results": [{"topic": f["topic"], "answer": f["answer"]} for f in hits[:3]]}
 
     def run(self, name: str, args: dict) -> dict:

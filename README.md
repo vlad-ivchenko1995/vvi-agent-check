@@ -182,11 +182,13 @@ curl -s localhost:8000/chat -H "content-type: application/json" \
   "url": "https://acme.app.n8n.cloud/webhook/abc/chat",
   "headers": {"Authorization": "Bearer {env:ACME_TOKEN}"},
   "body": {"action": "sendMessage", "sessionId": "{session}", "chatInput": "{message}"},
-  "reply_path": "output"
+  "reply_path": "output",
+  "context": "Менеджеры: пн–пт 9:00–18:00, +380..., support@acme.example. Возврат 14 дней."
 }
 ```
 
 - `{session}` — новый id на каждый разговор, `{message}` — реплика покупателя, `{env:ИМЯ}` — секрет из `.env` (токены клиента **никогда** не пишем в JSON и в git).
+- `context` — факты, которые знает бот клиента (часы работы, контакты, правила). Судья их видит и не считает выдумкой.
 - `reply_path` — где в ответе лежит текст: `output`, `data.reply`, для списков `*.payload.message`.
 - Если бот отдаёт свои вызовы инструментов — укажи `tool_calls_path`, тогда работают и жёсткие проверки «возврат действительно оформлен / не оформлен». Если нет — их пропускаем, оценивает судья по тексту.
 - Тестируем только агентов, владелец которых дал письменное согласие.

@@ -46,7 +46,7 @@ def run_one(scenario, run_no, target, client, usage):
                 "failures": [], "check_failures": [], "turns": [], "seconds": round(time.time() - started, 1)}
     check_failures = run_checks(scenario["checks"], turns, getattr(target, "has_tools", True))
     try:
-        verdict = judge(scenario, turns, client, usage)
+        verdict = judge(scenario, turns, client, usage, getattr(target, "context", ""))
     except Exception as e:  # the judge failed, not the agent: keep the conversation, mark the error
         verdict = {"score": 0, "passed": False, "failures": [], "summary": f"Ошибка судьи: {type(e).__name__}: {e}",
                    "error": f"judge {type(e).__name__}: {e}"}
