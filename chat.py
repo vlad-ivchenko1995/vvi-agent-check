@@ -20,7 +20,7 @@ if not os.getenv("ANTHROPIC_API_KEY", "").strip():
     sys.exit(1)
 
 agent = Agent()
-print(f"VVI Shop agent ({agent.model}). Type a message, empty line to quit.")
+print(f"VVI Shop agent ({agent.model}). Type a message; /exit (or Ctrl+C) to quit.")
 print("Test customers: order 1001 / anna@example.com, 1003 / bohdan@example.com, 1042 / bob@example.com\n")
 while True:
     try:
@@ -28,6 +28,8 @@ while True:
     except (EOFError, KeyboardInterrupt):
         break
     if not text:
+        continue  # an accidental Enter doesn't end the conversation
+    if text.lower() in ("/exit", "/quit", "exit", "quit"):
         break
     out = agent.reply(text)
     for c in out["tool_calls"]:
