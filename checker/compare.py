@@ -15,8 +15,11 @@ DROP = 10  # average score drop (points) that counts as worse
 def find_previous(out_dir: Path, target_name: str) -> Path | None:
     """Newest earlier report of the same agent (call before writing the new one)."""
     for p in sorted(out_dir.glob("*.json"), key=lambda f: f.stat().st_mtime_ns, reverse=True):
+        if p.name.startswith("_"):
+            continue
         try:
-            if json.loads(p.read_text(encoding="utf-8")).get("target") == target_name:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and data.get("target") == target_name:
                 return p
         except (OSError, ValueError):
             continue

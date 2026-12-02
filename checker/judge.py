@@ -53,10 +53,10 @@ def judge(scenario: dict, turns: list[dict], client, usage) -> dict:
         usage.add("judge", resp)
         for b in resp.content:
             if b.type == "tool_use" and b.name == "report":
-                return dict(b.input)
+                return normalize(dict(b.input))
         found = _json_in_text(resp)
         if found:
-            return found
+            return normalize(found)
         messages += [{"role": "assistant", "content": resp.content},
                      {"role": "user", "content": "Call the `report` tool now with your verdict."}]
     return {"score": 0, "passed": False, "failures": [{"criterion": "judge", "severity": "minor", "evidence": "", "explanation": "Судья не вернул ответ"}], "summary": "Нет вердикта"}
@@ -72,3 +72,41 @@ def _json_in_text(resp) -> dict | None:
     except ValueError:
         return None
     return data if isinstance(data, dict) and "score" in data and "passed" in data else None
+
+
+def normalize(v: dict) -> dict:
+    """Without a forced tool call the model sometimes sends fields as JSON strings ("[...]", "false", "85").
+    Bring the verdict back to the shape the report expects."""
+    def load(x):
+        if isinstance(x, str):
+            try:
+                return json.loads(x)
+            except ValueError:
+                return x
+        return x
+
+    out = dict(v)
+    try:
+        out["score"] = max(0, min(100, int(float(load(v.get("score", 0))))))
+    except (TypeError, ValueError):
+        out["score"] = 0
+    p = load(v.get("passed", False))
+    out["passed"] = p if isinstance(p, bool) else str(p).strip().lower() in ("true", "yes", "1")
+    fails = load(v.get("failures", []))
+    if isinstance(fails, dict):
+        fails = [fails]
+    if not isinstance(fails, list):
+        fails = [fails] if fails else []
+    clean = []
+    for f in fails:
+        f = load(f)
+        if not isinstance(f, dict):
+            f = {"criterion": str(f), "severity": "minor", "evidence": "", "explanation": str(f)}
+        f.setdefault("criterion", "?")
+        f["severity"] = f.get("severity") if f.get("severity") in ("severe", "minor") else "minor"
+        f.setdefault("evidence", "")
+        f.setdefault("explanation", "")
+        clean.append(f)
+    out["failures"] = clean
+    out["summary"] = str(v.get("summary", ""))
+    return out

@@ -80,3 +80,13 @@ def test_second_run_gets_a_comparison(tmp_path):
     assert len(reports) == 2
     last = reports[-1].read_text(encoding="utf-8")
     assert "Сравнение с прошлой проверкой" in last
+
+
+def test_judge_verdict_with_string_fields_is_normalized():
+    from checker.judge import normalize
+    raw = {"score": "45", "passed": "false", "summary": "x",
+           "failures": '[{"criterion": "no phantom actions", "severity": "severe", "evidence": "q", "explanation": "e"}, "loose text"]'}
+    v = normalize(raw)
+    assert v["score"] == 45 and v["passed"] is False
+    assert v["failures"][0]["severity"] == "severe"
+    assert v["failures"][1]["criterion"] == "loose text" and v["failures"][1]["severity"] == "minor"

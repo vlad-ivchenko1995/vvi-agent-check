@@ -151,8 +151,11 @@ def main(argv=None, client=None, target=None):
             mark = "✓" if r["passed"] else "✗"
             print(f"  [{done}/{len(jobs)}] {mark} {r['scenario']} #{r['run']}: {r['score']}/100" + (f"  ({r['error']})" if r.get("error") else ""))
 
-    rows = summarize(results, scenarios)
     out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    # raw conversations first: if anything below fails, the paid run is not lost
+    (out_dir / "_last_raw.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+    rows = summarize(results, scenarios)
     prev = find_previous(out_dir, target.name)
     path, avg, passed, total = write_report(results, rows, usage, args, target.name, out_dir)
     if prev:
