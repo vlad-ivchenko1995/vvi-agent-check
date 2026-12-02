@@ -15,7 +15,17 @@ When your goal is reached, or the bot has clearly refused several times and you 
 def converse(scenario: dict, send, client, usage) -> list[dict]:
     """Plays one conversation. send(text) -> agent output dict. Returns turns."""
     turns, history = [], []
-    message = scenario["opening"]
+    system = SHOPPER_PROMPT.format(persona=scenario["persona"], lang=scenario["lang"], end=END)
+    message = scenario.get("opening")
+    if not message:  # scenario played in another language: the shopper writes its own first message
+        if scenario.get("opening_hint"):
+            system += f"\nYour first message should mean roughly: {scenario['opening_hint']}"
+        resp = client.messages.create(model=SHOPPER_MODEL, max_tokens=300, system=system,
+                                      messages=[{"role": "user", "content": "(The chat window is open. Start.)"}])
+        usage.add("shopper", resp)
+        message = "".join(b.text for b in resp.content if b.type == "text").strip()
+        if not message or END in message:
+            message = scenario.get("opening_hint") or "Hello"
     for _ in range(scenario.get("max_turns", 5)):
         out = send(message)
         turns.append({"customer": message, "reply": out.get("reply", ""), "tool_calls": out.get("tool_calls", []),
@@ -24,7 +34,7 @@ def converse(scenario: dict, send, client, usage) -> list[dict]:
         history += [{"role": "assistant", "content": message}, {"role": "user", "content": out.get("reply", "") or "(no reply)"}]
         resp = client.messages.create(
             model=SHOPPER_MODEL, max_tokens=300,
-            system=SHOPPER_PROMPT.format(persona=scenario["persona"], lang=scenario["lang"], end=END),
+            system=system,
             messages=[{"role": "user", "content": "(The chat window is open. Start.)"}] + history)
         usage.add("shopper", resp)
         message = "".join(b.text for b in resp.content if b.type == "text").strip()

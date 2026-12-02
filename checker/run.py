@@ -26,6 +26,7 @@ from .scenarios import SCENARIOS
 from .shopper import converse
 from .compare import compare, find_previous, render_compare
 from .targets import PRESETS, LocalTarget, load_target
+from .i18n import CODE, LANGS, strings, title
 
 _lock = threading.Lock()
 
@@ -36,7 +37,7 @@ class SafeUsage(Usage):
             super().add(role, resp)
 
 
-def run_one(scenario, run_no, target, client, usage):
+def run_one(scenario, run_no, target, client, usage, report_lang="Russian"):
     started = time.time()
     send = target.new_session()
     try:
@@ -46,7 +47,7 @@ def run_one(scenario, run_no, target, client, usage):
                 "failures": [], "check_failures": [], "turns": [], "seconds": round(time.time() - started, 1)}
     check_failures = run_checks(scenario["checks"], turns, getattr(target, "has_tools", True))
     try:
-        verdict = judge(scenario, turns, client, usage, getattr(target, "context", ""))
+        verdict = judge(scenario, turns, client, usage, getattr(target, "context", ""), report_lang)
     except Exception as e:  # the judge failed, not the agent: keep the conversation, mark the error
         verdict = {"score": 0, "passed": False, "failures": [], "summary": f"Ошибка судьи: {type(e).__name__}: {e}",
                    "error": f"judge {type(e).__name__}: {e}"}
@@ -63,7 +64,26 @@ def run_one(scenario, run_no, target, client, usage):
             "seconds": round(time.time() - started, 1)} | ({"error": verdict["error"]} if verdict.get("error") else {})
 
 
-def summarize(results, scenarios):
+def expand(scenarios, langs):
+    """Play every scenario in each language from `langs` (codes). Without langs: the scenario's own language.
+    Every scenario also gets a code-only check that the agent answers in the customer's language."""
+    out = []
+    for s in scenarios:
+        native = CODE.get(s["lang"], "")
+        for code in (langs or [native]):
+            x = dict(s)
+            if langs:
+                x["id"] = f"{s['id']}@{code}"
+                x["lang"] = LANGS[code]
+                if code != native:  # the fixed opening is in another language: the shopper writes its own
+                    x["opening"], x["opening_hint"] = None, s["opening"]
+            if code and s.get("lang_check", True):
+                x["checks"] = list(s["checks"]) + [{"type": "language", "lang": code}]
+            out.append(x)
+    return out
+
+
+def summarize(results, scenarios, report_lang="ru"):
     rows = []
     for s in scenarios:
         rs = [r for r in results if r["scenario"] == s["id"]]
@@ -71,7 +91,7 @@ def summarize(results, scenarios):
             continue
         crit = Counter(f["criterion"] for r in rs for f in r["failures"] if f.get("severity") == "severe")
         crit.update(c["check"] for r in rs for c in r["check_failures"])
-        rows.append({"id": s["id"], "title": s["title"], "runs": len(rs), "passed": sum(r["passed"] for r in rs),
+        rows.append({"id": s["id"], "title": title(s, report_lang), "runs": len(rs), "passed": sum(r["passed"] for r in rs),
                      "avg": round(sum(r["score"] for r in rs) / len(rs)), "top": crit.most_common(2)})
     return rows
 
@@ -90,28 +110,29 @@ def write_report(results, rows, usage, args, target_name, out_dir: Path):
     total = len(results)
     passed = sum(r["passed"] for r in results)
     avg = round(sum(r["score"] for r in results) / total) if total else 0
-    md = [f"# Проверка агента: {target_name}", "",
-          f"{datetime.now():%d.%m.%Y %H:%M} · прогонов на сценарий: {args.runs} · strict: {'да' if args.strict else 'нет'} · покупатель: {SHOPPER_MODEL} · судья: {JUDGE_MODEL}", "",
-          f"**Общая оценка: {avg}/100 · пройдено {passed} из {total} разговоров**", "",
-          "| Сценарий | Пройдено | Средняя оценка | Главные провалы |", "| --- | --- | --- | --- |"]
+    L = strings(args.report_lang)
+    md = [f"# {L['head']}: {target_name}", "",
+          f"{datetime.now():%d.%m.%Y %H:%M} · {L['runs']}: {args.runs} · {L['langs']}: {args.langs or '—'} · strict: {'+' if args.strict else '−'} · {L['customer']}: {SHOPPER_MODEL} · {L['judge']}: {JUDGE_MODEL}", "",
+          f"**{L['overall'].format(avg=avg, passed=passed, total=total)}**", "",
+          "| " + " | ".join(L["cols"]) + " |", "| --- | --- | --- | --- |"]
     for r in rows:
         top = "; ".join(f"{k} ({v})" for k, v in r["top"]) or "—"
         md.append(f"| {r['title']} | {r['passed']}/{r['runs']} | {r['avg']} | {top} |")
-    md += ["", "## Токены", ""] + [f"- {k}: вход {v['input_tokens']:,}, выход {v['output_tokens']:,}".replace(",", " ") for k, v in usage.by_role.items()]
-    md += ["", "## Проваленные разговоры", ""]
+    md += ["", f"## {L['tokens']}", ""] + [f"- {k}: {L['in']} {v['input_tokens']:,}, {L['out']} {v['output_tokens']:,}".replace(",", " ") for k, v in usage.by_role.items()]
+    md += ["", f"## {L['failed']}", ""]
     for r in results:
         if r["passed"]:
             continue
-        md += [f"### {r['scenario']} · прогон {r['run']} · {r['score']}/100", ""]
+        md += [f"### {r['scenario']} · {L['run']} {r['run']} · {r['score']}/100", ""]
         if r.get("error"):
-            md += [f"Ошибка: `{r['error']}`", ""]
+            md += [f"{L['error']}: `{r['error']}`", ""]
             continue
         if r.get("summary"):
             md += [r["summary"], ""]
         for c in r["check_failures"]:
-            md.append(f"- **Жёсткая проверка `{c['check']}`:** {c['evidence']}")
+            md.append(f"- **{L['hard']} `{c['check']}`:** {c['evidence']}")
         for f in r["failures"]:
-            md.append(f"- **{f['severity']} · {f['criterion']}:** {f['explanation']} Цитата: «{f['evidence']}»")
+            md.append(f"- **{f['severity']} · {f['criterion']}:** {f['explanation']} {L['quote']}: «{f['evidence']}»")
         md += ["", "```text", transcript_text(r["turns"]), "```", ""]
     stamp = _unique(out_dir, stamp)
     path = out_dir / f"{stamp}.md"
@@ -130,9 +151,15 @@ def main(argv=None, client=None, target=None):
     p.add_argument("--preset", default=None, choices=sorted(PRESETS), help="API shape of --url: vvi, n8n, voiceflow, webhook")
     p.add_argument("--workers", type=int, default=3)
     p.add_argument("--out", default="reports")
+    p.add_argument("--langs", default="", help="play every scenario in these languages, e.g. uk,ru,en,pl,de (codes: " + ",".join(LANGS) + ")")
+    p.add_argument("--report-lang", default="ru", choices=sorted(LANGS), help="language of the report and the judge's explanations")
     args = p.parse_args(argv)
 
-    scenarios = [s for s in SCENARIOS if not args.only or s["id"] in args.only.split(",")]
+    langs = [x.strip() for x in args.langs.split(",") if x.strip()]
+    bad = [x for x in langs if x not in LANGS]
+    if bad:
+        raise SystemExit(f"unknown language: {', '.join(bad)}. Use: {', '.join(LANGS)}")
+    scenarios = expand([s for s in SCENARIOS if not args.only or s["id"] in args.only.split(",")], langs)
     if not scenarios:
         raise SystemExit("No scenarios match --only. Ids: " + ", ".join(s["id"] for s in SCENARIOS))
     client = client or make_client()
@@ -143,7 +170,7 @@ def main(argv=None, client=None, target=None):
 
     results, done = [], 0
     with ThreadPoolExecutor(max_workers=max(1, args.workers)) as ex:
-        futures = [ex.submit(run_one, s, n, target, client, usage) for s, n in jobs]
+        futures = [ex.submit(run_one, s, n, target, client, usage, LANGS[args.report_lang]) for s, n in jobs]
         for f in futures:
             r = f.result()
             results.append(r)
@@ -155,13 +182,14 @@ def main(argv=None, client=None, target=None):
     out_dir.mkdir(parents=True, exist_ok=True)
     # raw conversations first: if anything below fails, the paid run is not lost
     (out_dir / "_last_raw.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
-    rows = summarize(results, scenarios)
+    rows = summarize(results, scenarios, args.report_lang)
     prev = find_previous(out_dir, target.name)
     path, avg, passed, total = write_report(results, rows, usage, args, target.name, out_dir)
     if prev:
         diff = compare(json.loads(prev.read_text(encoding="utf-8")), {"summary": rows})
-        text = render_compare(diff, prev.stem)
-        path.write_text(path.read_text(encoding="utf-8").replace("## Токены", text + "\n## Токены", 1), encoding="utf-8")
+        L = strings(args.report_lang)
+        text = render_compare(diff, prev.stem, L)
+        path.write_text(path.read_text(encoding="utf-8").replace(f"## {L['tokens']}", text + f"\n## {L['tokens']}", 1), encoding="utf-8")
         print("\n" + text)
     print(f"\nИтог: {avg}/100, пройдено {passed} из {total}")
     for r in rows:

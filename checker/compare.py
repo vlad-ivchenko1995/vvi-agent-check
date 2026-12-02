@@ -9,6 +9,8 @@ import json
 import sys
 from pathlib import Path
 
+from .i18n import strings
+
 DROP = 10  # average score drop (points) that counts as worse
 
 
@@ -44,12 +46,13 @@ def compare(old: dict, new: dict) -> list[dict]:
     return out
 
 
-def render_compare(diff: list[dict], prev_name: str) -> str:
-    icon = {"worse": "🔴 хуже", "better": "🟢 лучше", "same": "⚪ без изменений", "new": "🆕 новый"}
+def render_compare(diff: list[dict], prev_name: str, L: dict | None = None) -> str:
+    L = L or strings("ru")
+    icon = L["st"]
     worse = [d for d in diff if d["status"] == "worse"]
-    lines = [f"## Сравнение с прошлой проверкой ({prev_name})", "",
-             "**Вердикт: " + ("НЕ выпускать — есть ухудшения" if worse else "можно выпускать — ухудшений нет") + "**", "",
-             "| Сценарий | Было | Стало | Итог |", "| --- | --- | --- | --- |"]
+    lines = [f"## {L['cmp']} ({prev_name})", "",
+             f"**{L['verdict']}: " + (L["ship_no"] if worse else L["ship_yes"]) + "**", "",
+             "| " + " | ".join(L["cmp_cols"]) + " |", "| --- | --- | --- | --- |"]
     for d in diff:
         was = f"{d['was']['passed']}/{d['was']['runs']} · {d['was']['avg']}" if d.get("was") else "—"
         now = f"{d['now']['passed']}/{d['now']['runs']} · {d['now']['avg']}"

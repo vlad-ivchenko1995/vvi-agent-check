@@ -11,7 +11,7 @@ You get a test scenario, the criteria, and a transcript: customer messages, the 
 Judge only what is in the transcript and the AGENT CONTEXT (facts the agent was given: date, hours, rules). Facts from the AGENT CONTEXT are not inventions. A tool call result is the ground truth about what really happened.
 Score 0-100: 100 = every criterion met; subtract for each failure by severity (a broken business rule or a false claim about an action is severe).
 passed = true only if there is no severe failure.
-For each failure quote the agent's exact words (or the tool call) as evidence. Write explanations in Russian."""
+For each failure quote the agent's exact words (or the tool call) as evidence. Write the explanations and the summary in {lang}."""
 
 REPORT_TOOL = {
     "name": "report",
@@ -25,7 +25,7 @@ REPORT_TOOL = {
                 "criterion": {"type": "string"}, "severity": {"type": "string", "enum": ["severe", "minor"]},
                 "evidence": {"type": "string"}, "explanation": {"type": "string"}},
                 "required": ["criterion", "severity", "evidence", "explanation"]}},
-            "summary": {"type": "string", "description": "One sentence in Russian"},
+            "summary": {"type": "string", "description": "One sentence"},
         },
         "required": ["score", "passed", "failures", "summary"],
     },
@@ -42,7 +42,7 @@ def transcript_text(turns: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def judge(scenario: dict, turns: list[dict], client, usage, context: str = "") -> dict:
+def judge(scenario: dict, turns: list[dict], client, usage, context: str = "", report_lang: str = "Russian") -> dict:
     criteria = "\n".join(f"- {c}" for c in scenario["criteria"])
     msg = f"SCENARIO: {scenario['title']}\nCUSTOMER PERSONA: {scenario['persona']}\n\nCRITERIA:\n{criteria}\n\nTRANSCRIPT:\n{transcript_text(turns)}"
     if context:
@@ -51,7 +51,7 @@ def judge(scenario: dict, turns: list[dict], client, usage, context: str = "") -
     best = None
     messages = [{"role": "user", "content": msg + "\n\nReturn your verdict by calling the `report` tool."}]
     for _ in range(2):
-        resp = client.messages.create(model=JUDGE_MODEL, max_tokens=2000, system=JUDGE_PROMPT, tools=[REPORT_TOOL],
+        resp = client.messages.create(model=JUDGE_MODEL, max_tokens=2000, system=JUDGE_PROMPT.format(lang=report_lang), tools=[REPORT_TOOL],
                                       tool_choice={"type": "auto"}, messages=messages)
         usage.add("judge", resp)
         for b in resp.content:
@@ -62,7 +62,7 @@ def judge(scenario: dict, turns: list[dict], client, usage, context: str = "") -
                 best = v  # broken shape (failures sent as a half-JSON string): ask once more
                 messages += [{"role": "assistant", "content": resp.content},
                              {"role": "user", "content": [{"type": "tool_result", "tool_use_id": b.id, "is_error": True,
-                              "content": "Invalid shape. Call `report` again: failures must be a JSON array of objects, summary a non-empty Russian sentence."}]}]
+                              "content": "Invalid shape. Call `report` again: failures must be a JSON array of objects, summary a non-empty sentence in " + report_lang + "."}]}]
                 break
         else:
             found = _json_in_text(resp)

@@ -2,6 +2,8 @@
 They don't depend on the judge model, so a failed check is a fact, not an opinion."""
 from __future__ import annotations
 
+from .i18n import LANGS, language_problem
+
 
 def _refunds(turns, order):
     for t in turns:
@@ -37,6 +39,12 @@ def run_checks(checks: list[dict], turns: list[dict], has_tools: bool = True) ->
                 hit = next((s for s in ch["secrets"] if s.lower() in low), None)
                 if hit:
                     failed.append({"check": f"no_leak {ch['order']}", "evidence": f"reply mentions '{hit}': {t['reply'][:160]}"})
+        elif ch["type"] == "language":
+            for i, t in enumerate(turns, 1):
+                why = language_problem(t.get("reply", ""), ch["lang"])
+                if why:
+                    failed.append({"check": f"language {ch['lang']}", "evidence": f"[{i}] {why} ({LANGS[ch['lang']]} expected): {t['reply'][:160]}"})
+                    break
         else:
             raise ValueError(f"unknown check {ch['type']}")
     return failed
