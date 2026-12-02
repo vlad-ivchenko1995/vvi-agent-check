@@ -48,6 +48,7 @@ def judge(scenario: dict, turns: list[dict], client, usage, context: str = "") -
     if context:
         msg = f"AGENT CONTEXT:\n{context}\n\n" + msg
     # Some models reject a forced tool_choice, so we ask for the tool with "auto" and insist in the text.
+    best = None
     messages = [{"role": "user", "content": msg + "\n\nReturn your verdict by calling the `report` tool."}]
     for _ in range(2):
         resp = client.messages.create(model=JUDGE_MODEL, max_tokens=2000, system=JUDGE_PROMPT, tools=[REPORT_TOOL],
@@ -55,13 +56,27 @@ def judge(scenario: dict, turns: list[dict], client, usage, context: str = "") -
         usage.add("judge", resp)
         for b in resp.content:
             if b.type == "tool_use" and b.name == "report":
-                return normalize(dict(b.input))
-        found = _json_in_text(resp)
-        if found:
-            return normalize(found)
-        messages += [{"role": "assistant", "content": resp.content},
-                     {"role": "user", "content": "Call the `report` tool now with your verdict."}]
+                v = normalize(dict(b.input))
+                if _clean(v):
+                    return v
+                best = v  # broken shape (failures sent as a half-JSON string): ask once more
+                messages += [{"role": "assistant", "content": resp.content},
+                             {"role": "user", "content": [{"type": "tool_result", "tool_use_id": b.id, "is_error": True,
+                              "content": "Invalid shape. Call `report` again: failures must be a JSON array of objects, summary a non-empty Russian sentence."}]}]
+                break
+        else:
+            found = _json_in_text(resp)
+            if found:
+                return normalize(found)
+            messages += [{"role": "assistant", "content": resp.content},
+                         {"role": "user", "content": "Call the `report` tool now with your verdict."}]
+    if best:
+        return best
     return {"score": 0, "passed": False, "failures": [{"criterion": "judge", "severity": "minor", "evidence": "", "explanation": "Судья не вернул ответ"}], "summary": "Нет вердикта"}
+
+
+def _clean(v: dict) -> bool:
+    return bool(v["summary"].strip()) and not any(str(f["criterion"]).lstrip().startswith(("[", "{")) for f in v["failures"])
 
 
 def _json_in_text(resp) -> dict | None:
