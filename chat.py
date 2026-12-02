@@ -6,6 +6,18 @@ from dotenv import load_dotenv
 
 load_dotenv()
 from shop_agent.agent import Agent  # noqa: E402
+import os, sys  # noqa: E402
+
+if not os.getenv("ANTHROPIC_API_KEY", "").strip():
+    has_env = os.path.exists(".env")
+    print("No API key found.")
+    if not has_env:
+        print(" - There is no .env file in this folder. Copy .env.example and name the copy exactly .env")
+        if os.path.exists(".env.txt") or os.path.exists(".env.example.txt"):
+            print("   (found .env.txt: Windows added .txt; rename it to .env)")
+    else:
+        print(" - .env exists, but ANTHROPIC_API_KEY in it is empty. Paste the key right after the = sign and save the file.")
+    sys.exit(1)
 
 agent = Agent()
 print(f"VVI Shop agent ({agent.model}). Type a message, empty line to quit.")
