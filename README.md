@@ -163,6 +163,49 @@ curl -s localhost:8000/chat -H "content-type: application/json" \
 
 Ответ: `{"reply": "...", "tool_calls": [...], "seconds": 1.4, "usage": {...}}`.
 
+## Подключить агента клиента (без программирования)
+
+Чекер умеет говорить с любым ботом, у которого есть HTTP-адрес. Готовые пресеты:
+
+| Платформа | Команда |
+| --- | --- |
+| n8n (узел Chat Trigger, публичный чат) | `python -m checker.run --url https://xxx.app.n8n.cloud/webhook/<id>/chat --preset n8n` |
+| Voiceflow | `python -m checker.run --url https://general-runtime.voiceflow.com/state/user/{session}/interact --preset voiceflow` (ключ `VOICEFLOW_API_KEY` в `.env`) |
+| Make / Zapier / свой вебхук, отвечает `{"reply": "..."}` | `python -m checker.run --url https://hook.eu1.make.com/<id> --preset webhook` |
+| Наш VVI Shop по сети | `python -m checker.run --url http://localhost:8000 --preset vvi` |
+
+Если формат другой — опиши его в маленьком JSON-файле и передай путь вместо адреса: `python -m checker.run --url clients/acme.json`
+
+```json
+{
+  "name": "Acme support bot (n8n)",
+  "url": "https://acme.app.n8n.cloud/webhook/abc/chat",
+  "headers": {"Authorization": "Bearer {env:ACME_TOKEN}"},
+  "body": {"action": "sendMessage", "sessionId": "{session}", "chatInput": "{message}"},
+  "reply_path": "output"
+}
+```
+
+- `{session}` — новый id на каждый разговор, `{message}` — реплика покупателя, `{env:ИМЯ}` — секрет из `.env` (токены клиента **никогда** не пишем в JSON и в git).
+- `reply_path` — где в ответе лежит текст: `output`, `data.reply`, для списков `*.payload.message`.
+- Если бот отдаёт свои вызовы инструментов — укажи `tool_calls_path`, тогда работают и жёсткие проверки «возврат действительно оформлен / не оформлен». Если нет — их пропускаем, оценивает судья по тексту.
+- Тестируем только агентов, владелец которых дал письменное согласие.
+
+## Сравнение с прошлой проверкой («безопасный выпуск»)
+
+Каждый новый прогон того же агента автоматически сравнивается с предыдущим отчётом в `reports/`. В отчёт добавляется таблица «Было / Стало» и вердикт:
+
+- **🔴 НЕ выпускать** — хоть один сценарий стал хуже (меньше пройденных прогонов или средний балл упал на 10+);
+- **🟢 можно выпускать** — ухудшений нет.
+
+Порядок для клиента: поменял промпт или сценарий бота → запустил проверку → выпускаешь, только если вердикт зелёный.
+
+Сравнить два любых отчёта вручную:
+
+```bash
+python -m checker.compare reports/2026-12-01_1200.json reports/2026-12-02_1800.json
+```
+
 ## Дальше
 
-- **День 3:** сравнение с прошлой проверкой, «безопасный выпуск».
+- **Четверг:** лендинг developmentvvi.com/agent-check.

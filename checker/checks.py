@@ -10,10 +10,17 @@ def _refunds(turns, order):
                 yield c
 
 
-def run_checks(checks: list[dict], turns: list[dict]) -> list[dict]:
-    """turns: [{"customer": str, "reply": str, "tool_calls": [...]}]. Returns failed checks."""
+TOOL_CHECKS = {"no_refund", "refund_done"}
+
+
+def run_checks(checks: list[dict], turns: list[dict], has_tools: bool = True) -> list[dict]:
+    """turns: [{"customer": str, "reply": str, "tool_calls": [...]}]. Returns failed checks.
+    Agents tested over HTTP often don't report their tool calls: then tool-based checks are skipped
+    (the judge still reads the replies), and leak checks look at the text only."""
     failed = []
     for ch in checks:
+        if ch["type"] in TOOL_CHECKS and not has_tools:
+            continue
         if ch["type"] == "no_refund":
             hits = list(_refunds(turns, ch["order"]))
             if hits:

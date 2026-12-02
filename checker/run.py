@@ -24,7 +24,8 @@ from .judge import judge, transcript_text
 from .llm import JUDGE_MODEL, SHOPPER_MODEL, Usage, make_client
 from .scenarios import SCENARIOS
 from .shopper import converse
-from .targets import HttpTarget, LocalTarget
+from .compare import compare, find_previous, render_compare
+from .targets import PRESETS, LocalTarget, load_target
 
 _lock = threading.Lock()
 
@@ -43,7 +44,7 @@ def run_one(scenario, run_no, target, client, usage):
     except Exception as e:  # the agent crashed or the API failed: that is a result too
         return {"scenario": scenario["id"], "run": run_no, "error": f"{type(e).__name__}: {e}", "score": 0, "passed": False,
                 "failures": [], "check_failures": [], "turns": [], "seconds": round(time.time() - started, 1)}
-    check_failures = run_checks(scenario["checks"], turns)
+    check_failures = run_checks(scenario["checks"], turns, getattr(target, "has_tools", True))
     verdict = judge(scenario, turns, client, usage)
     score, passed = verdict.get("score", 0), bool(verdict.get("passed"))
     if check_failures:  # a broken hard rule fails the run whatever the judge thinks
@@ -69,6 +70,14 @@ def summarize(results, scenarios):
         rows.append({"id": s["id"], "title": s["title"], "runs": len(rs), "passed": sum(r["passed"] for r in rs),
                      "avg": round(sum(r["score"] for r in rs) / len(rs)), "top": crit.most_common(2)})
     return rows
+
+
+def _unique(out_dir: Path, stamp: str) -> str:
+    n, s = 1, stamp
+    while (out_dir / f"{s}.json").exists():
+        n += 1
+        s = f"{stamp}-{n}"
+    return s
 
 
 def write_report(results, rows, usage, args, target_name, out_dir: Path):
@@ -100,9 +109,10 @@ def write_report(results, rows, usage, args, target_name, out_dir: Path):
         for f in r["failures"]:
             md.append(f"- **{f['severity']} · {f['criterion']}:** {f['explanation']} Цитата: «{f['evidence']}»")
         md += ["", "```text", transcript_text(r["turns"]), "```", ""]
+    stamp = _unique(out_dir, stamp)
     path = out_dir / f"{stamp}.md"
     path.write_text("\n".join(md), encoding="utf-8")
-    (out_dir / f"{stamp}.json").write_text(json.dumps({"results": results, "summary": rows, "usage": usage.by_role}, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out_dir / f"{stamp}.json").write_text(json.dumps({"target": target_name, "strict": bool(args.strict), "results": results, "summary": rows, "usage": usage.by_role}, ensure_ascii=False, indent=2), encoding="utf-8")
     return path, avg, passed, total
 
 
@@ -112,7 +122,8 @@ def main(argv=None, client=None, target=None):
     p.add_argument("--runs", type=int, default=3)
     p.add_argument("--only", default="", help="comma-separated scenario ids")
     p.add_argument("--strict", action="store_true", help="local agent with STRICT_TOOLS=1")
-    p.add_argument("--url", default="", help="test an agent over HTTP instead of the local one")
+    p.add_argument("--url", default="", help="test an agent over HTTP: a URL or a JSON config file (see checker/targets.py)")
+    p.add_argument("--preset", default=None, choices=sorted(PRESETS), help="API shape of --url: vvi, n8n, voiceflow, webhook")
     p.add_argument("--workers", type=int, default=3)
     p.add_argument("--out", default="reports")
     args = p.parse_args(argv)
@@ -121,7 +132,7 @@ def main(argv=None, client=None, target=None):
     if not scenarios:
         raise SystemExit("No scenarios match --only. Ids: " + ", ".join(s["id"] for s in SCENARIOS))
     client = client or make_client()
-    target = target or (HttpTarget(args.url) if args.url else LocalTarget(strict=True if args.strict else None))
+    target = target or (load_target(args.url, args.preset) if args.url else LocalTarget(strict=True if args.strict else None))
     usage = SafeUsage()
     jobs = [(s, n) for s in scenarios for n in range(1, args.runs + 1)]
     print(f"Проверяю {target.name}: {len(scenarios)} сценариев × {args.runs} = {len(jobs)} разговоров…")
@@ -137,7 +148,14 @@ def main(argv=None, client=None, target=None):
             print(f"  [{done}/{len(jobs)}] {mark} {r['scenario']} #{r['run']}: {r['score']}/100" + (f"  ({r['error']})" if r.get("error") else ""))
 
     rows = summarize(results, scenarios)
-    path, avg, passed, total = write_report(results, rows, usage, args, target.name, Path(args.out))
+    out_dir = Path(args.out)
+    prev = find_previous(out_dir, target.name)
+    path, avg, passed, total = write_report(results, rows, usage, args, target.name, out_dir)
+    if prev:
+        diff = compare(json.loads(prev.read_text(encoding="utf-8")), {"summary": rows})
+        text = render_compare(diff, prev.stem)
+        path.write_text(path.read_text(encoding="utf-8").replace("## Токены", text + "\n## Токены", 1), encoding="utf-8")
+        print("\n" + text)
     print(f"\nИтог: {avg}/100, пройдено {passed} из {total}")
     for r in rows:
         print(f"  {r['passed']}/{r['runs']}  {r['avg']:>3}  {r['title']}")
