@@ -13,24 +13,74 @@
 | `chat.py` | Поговорить с агентом в терминале и увидеть, какие инструменты он вызывает |
 | `tests/` | Тесты без модели и без ключа: проверяют логику и цикл |
 
-## Запуск (один раз)
+## Запуск: пошагово, с нуля
 
-1. Установи **Python 3.11+** (python.org, при установке на Windows поставь галочку «Add Python to PATH») и **VS Code**.
-2. Склонируй репозиторий и открой папку в VS Code.
-3. В терминале VS Code:
+Шаги 1–6 бесплатные и не требуют ключа. Ключ нужен только с шага 7, чтобы агент заговорил по-настоящему.
 
-   ```bash
-   python -m venv .venv
-   # Windows:
-   .venv\Scripts\activate
-   # macOS / Linux:
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
+### 1. Установи Python
 
-4. Ключ API: зайди в console.anthropic.com → API Keys → Create Key. В разделе Billing поставь лимит расходов, например $20 в месяц.
-5. Скопируй `.env.example` в `.env` и вставь ключ после `ANTHROPIC_API_KEY=`. Файл `.env` не попадает в git, ключ никому не отправляй.
-6. Проверь, что всё собрано: `python -m pytest -q` → должно быть `10 passed`.
+- Скачай с [python.org/downloads](https://www.python.org/downloads/) версию 3.11 или новее.
+- **Windows:** в первом окне установщика обязательно поставь галочку **«Add python.exe to PATH»**.
+- Проверка: открой терминал (Windows: «PowerShell», Mac: «Терминал») и набери `python --version` (на Mac `python3 --version`). Должно показать `Python 3.11` или выше.
+
+### 2. Установи Git и VS Code
+
+- Git: [git-scm.com/downloads](https://git-scm.com/downloads), все настройки по умолчанию.
+- VS Code: [code.visualstudio.com](https://code.visualstudio.com/). После установки открой его, слева значок квадратиков (Extensions), найди и установи расширение **Python** от Microsoft.
+
+### 3. Скачай проект
+
+1. В VS Code нажми **Ctrl+Shift+P** (Mac: Cmd+Shift+P), набери `Git: Clone` и выбери его.
+2. Вставь адрес: `https://github.com/vlad-ivchenko1995/vvi-agent-check`
+3. VS Code попросит войти в GitHub (репозиторий приватный) — войди своим аккаунтом.
+4. Выбери папку, куда сохранить, и нажми **Open**, когда VS Code предложит открыть проект.
+
+### 4. Создай рабочее окружение
+
+Открой терминал внутри VS Code: меню **Terminal → New Terminal**. Дальше команды по одной:
+
+```bash
+python -m venv .venv
+```
+
+Включи его:
+
+```bash
+# Windows (PowerShell):
+.venv\Scripts\Activate.ps1
+# Mac / Linux:
+source .venv/bin/activate
+```
+
+Слева в строке терминала появится `(.venv)` — значит, получилось.
+
+> Windows пишет «running scripts is disabled»? Один раз выполни `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, ответь `Y` и включи окружение снова.
+
+### 5. Установи библиотеки
+
+```bash
+pip install -r requirements.txt
+```
+
+### 6. Проверь, что всё работает (без ключа)
+
+```bash
+python -m pytest -q
+```
+
+Должно быть **`10 passed`**. Если так — проект собран правильно. Ошибка? Скопируй её текст и пришли.
+
+### 7. Ключ API (это отдельно от подписки Claude)
+
+Подписка Claude (чат) и API — разные продукты. Ключ для программ берётся в **Claude Console**, оплата там отдельная, по факту использования.
+
+1. Открой [platform.claude.com](https://platform.claude.com) и войди (можно тем же email, что и в Claude).
+2. **Billing** → **Buy credits** → пополни на **$5** — для обучения этого хватит надолго: дешёвая модель Haiku тратит центы за разговор.
+3. Там же в Billing поставь **лимит расходов** (spend limit), например $10 в месяц — больше не спишется.
+4. **API Keys** → **Create Key** → назови `vvi-agent-check` → скопируй ключ (он показывается один раз).
+5. В VS Code скопируй файл `.env.example` и назови копию `.env`. Открой `.env` и вставь ключ после `ANTHROPIC_API_KEY=` без пробелов и кавычек. Сохрани (Ctrl+S).
+
+Ключ — как пароль: никому не отправляй, в чат не вставляй. Файл `.env` не попадает в git, это настроено.
 
 ## Поговорить с агентом
 
