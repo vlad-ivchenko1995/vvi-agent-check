@@ -39,12 +39,19 @@ class SafeUsage(Usage):
 
 def run_one(scenario, run_no, target, client, usage, report_lang="Russian"):
     started = time.time()
-    send = target.new_session()
+    send = None
     try:
+        send = target.new_session()
         turns = converse(scenario, send, client, usage)
-    except Exception as e:  # the agent crashed or the API failed: that is a result too
+    except Exception as e:  # the agent crashed, the site/bot didn't open or the API failed: that is a result too
         return {"scenario": scenario["id"], "run": run_no, "error": f"{type(e).__name__}: {e}", "score": 0, "passed": False,
                 "failures": [], "check_failures": [], "turns": [], "seconds": round(time.time() - started, 1)}
+    finally:
+        if send is not None and hasattr(send, "close"):  # browser sessions: close the browser
+            try:
+                send.close()
+            except Exception:
+                pass
     check_failures = run_checks(scenario["checks"], turns, getattr(target, "has_tools", True))
     try:
         verdict = judge(scenario, turns, client, usage, getattr(target, "context", ""), report_lang)
@@ -150,6 +157,7 @@ def main(argv=None, client=None, target=None):
     p.add_argument("--url", default="", help="test an agent over HTTP: a URL or a JSON config file (see checker/targets.py)")
     p.add_argument("--preset", default=None, choices=sorted(PRESETS), help="API shape of --url: vvi, n8n, voiceflow, webhook")
     p.add_argument("--workers", type=int, default=3)
+    p.add_argument("--telegram", default="", help="test a Telegram bot from a test account, e.g. @acme_bot (see checker/telegram_target.py)")
     p.add_argument("--out", default="reports")
     p.add_argument("--langs", default="", help="play every scenario in these languages, e.g. uk,ru,en,pl,de (codes: " + ",".join(LANGS) + ")")
     p.add_argument("--report-lang", default="ru", choices=sorted(LANGS), help="language of the report and the judge's explanations")
@@ -163,7 +171,12 @@ def main(argv=None, client=None, target=None):
     if not scenarios:
         raise SystemExit("No scenarios match --only. Ids: " + ", ".join(s["id"] for s in SCENARIOS))
     client = client or make_client()
+    if args.telegram:
+        from .telegram_target import TelegramTarget
+        target = target or TelegramTarget({"bot": args.telegram})
     target = target or (load_target(args.url, args.preset) if args.url else LocalTarget(strict=True if args.strict else None))
+    if getattr(target, "serial", False):
+        args.workers = 1  # e.g. one Telegram account: conversations one at a time
     usage = SafeUsage()
     jobs = [(s, n) for s in scenarios for n in range(1, args.runs + 1)]
     print(f"Проверяю {target.name}: {len(scenarios)} сценариев × {args.runs} = {len(jobs)} разговоров…")

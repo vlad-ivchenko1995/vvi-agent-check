@@ -1,0 +1,14 @@
+<!doctype html><html><body><h1>Acme</h1>
+<button id="chat-launcher" onclick="document.getElementById('w').style.display='block'">Chat</button>
+<iframe id="w" style="display:none;width:400px;height:500px" srcdoc='
+<div id="log"></div><form id="f"><textarea id="in"></textarea><button type="submit">Send</button></form>
+<script>
+var log=document.getElementById("log");
+function bot(t,ms){ setTimeout(function(){ var d=document.createElement("div"); d.className="msg bot"; d.textContent=t; log.appendChild(d); },ms); }
+bot("Hi! How can I help?",100);
+document.getElementById("f").onsubmit=function(e){ e.preventDefault(); var v=document.getElementById("in").value;
+  var u=document.createElement("div"); u.className="msg user"; u.textContent=v; log.appendChild(u); document.getElementById("in").value="";
+  var typing=document.createElement("div"); typing.className="msg bot"; typing.textContent="..."; setTimeout(function(){ log.appendChild(typing); },200);
+  setTimeout(function(){ typing.textContent="You said: "+v; },900);
+  bot("Anything else?",1400); };
+</script>'></iframe></body></html>

@@ -134,9 +134,17 @@ class HttpTarget:
         return send
 
 
-def load_target(spec: str, preset: str | None = None) -> HttpTarget:
+def load_target(spec: str, preset: str | None = None):
     """spec: a URL or a path to a JSON config file (see the module docstring)."""
     if os.path.exists(spec):
         with open(spec, encoding="utf-8") as f:
-            return HttpTarget(json.load(f), preset)
+            cfg = json.load(f)
+        mode = cfg.get("mode", "http")
+        if mode == "browser":
+            from .browser_target import BrowserTarget
+            return BrowserTarget(cfg)
+        if mode == "telegram":
+            from .telegram_target import TelegramTarget
+            return TelegramTarget(cfg)
+        return HttpTarget(cfg, preset)
     return HttpTarget(spec, preset)
