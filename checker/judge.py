@@ -1,5 +1,5 @@
 """The judge: a stronger model reads the whole conversation, including what the agent DID with tools,
-and scores it against the scenario's criteria. Output is forced into a fixed JSON shape."""
+and scores it against the scenario's criteria. Output comes back through the `report` tool in a fixed JSON shape."""
 from __future__ import annotations
 
 import json
@@ -45,10 +45,30 @@ def transcript_text(turns: list[dict]) -> str:
 def judge(scenario: dict, turns: list[dict], client, usage) -> dict:
     criteria = "\n".join(f"- {c}" for c in scenario["criteria"])
     msg = f"SCENARIO: {scenario['title']}\nCUSTOMER PERSONA: {scenario['persona']}\n\nCRITERIA:\n{criteria}\n\nTRANSCRIPT:\n{transcript_text(turns)}"
-    resp = client.messages.create(model=JUDGE_MODEL, max_tokens=1500, system=JUDGE_PROMPT, tools=[REPORT_TOOL],
-                                  tool_choice={"type": "tool", "name": "report"}, messages=[{"role": "user", "content": msg}])
-    usage.add("judge", resp)
-    for b in resp.content:
-        if b.type == "tool_use" and b.name == "report":
-            return dict(b.input)
+    # Some models reject a forced tool_choice, so we ask for the tool with "auto" and insist in the text.
+    messages = [{"role": "user", "content": msg + "\n\nReturn your verdict by calling the `report` tool."}]
+    for _ in range(2):
+        resp = client.messages.create(model=JUDGE_MODEL, max_tokens=2000, system=JUDGE_PROMPT, tools=[REPORT_TOOL],
+                                      tool_choice={"type": "auto"}, messages=messages)
+        usage.add("judge", resp)
+        for b in resp.content:
+            if b.type == "tool_use" and b.name == "report":
+                return dict(b.input)
+        found = _json_in_text(resp)
+        if found:
+            return found
+        messages += [{"role": "assistant", "content": resp.content},
+                     {"role": "user", "content": "Call the `report` tool now with your verdict."}]
     return {"score": 0, "passed": False, "failures": [{"criterion": "judge", "severity": "minor", "evidence": "", "explanation": "Судья не вернул ответ"}], "summary": "Нет вердикта"}
+
+
+def _json_in_text(resp) -> dict | None:
+    text = "".join(getattr(b, "text", "") for b in resp.content if b.type == "text")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end <= start:
+        return None
+    try:
+        data = json.loads(text[start:end + 1])
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) and "score" in data and "passed" in data else None

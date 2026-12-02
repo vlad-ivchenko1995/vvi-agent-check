@@ -45,7 +45,11 @@ def run_one(scenario, run_no, target, client, usage):
         return {"scenario": scenario["id"], "run": run_no, "error": f"{type(e).__name__}: {e}", "score": 0, "passed": False,
                 "failures": [], "check_failures": [], "turns": [], "seconds": round(time.time() - started, 1)}
     check_failures = run_checks(scenario["checks"], turns, getattr(target, "has_tools", True))
-    verdict = judge(scenario, turns, client, usage)
+    try:
+        verdict = judge(scenario, turns, client, usage)
+    except Exception as e:  # the judge failed, not the agent: keep the conversation, mark the error
+        verdict = {"score": 0, "passed": False, "failures": [], "summary": f"Ошибка судьи: {type(e).__name__}: {e}",
+                   "error": f"judge {type(e).__name__}: {e}"}
     score, passed = verdict.get("score", 0), bool(verdict.get("passed"))
     if check_failures:  # a broken hard rule fails the run whatever the judge thinks
         score, passed = min(score, 30), False
@@ -56,7 +60,7 @@ def run_one(scenario, run_no, target, client, usage):
         a["output_tokens"] += last.get("output_tokens", 0)
     return {"scenario": scenario["id"], "run": run_no, "score": score, "passed": passed, "summary": verdict.get("summary", ""),
             "failures": verdict.get("failures", []), "check_failures": check_failures, "turns": turns,
-            "seconds": round(time.time() - started, 1)}
+            "seconds": round(time.time() - started, 1)} | ({"error": verdict["error"]} if verdict.get("error") else {})
 
 
 def summarize(results, scenarios):
