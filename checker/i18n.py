@@ -4,22 +4,22 @@ from __future__ import annotations
 
 import re
 
-LANGS = {"uk": "Ukrainian", "ru": "Russian", "en": "English", "pl": "Polish", "de": "German", "fr": "French", "es": "Spanish"}
+LANGS = {"uk": "Ukrainian", "ru": "Russian", "en": "English", "de": "German", "fr": "French", "es": "Spanish"}
 CODE = {v: k for k, v in LANGS.items()}
 
 # Scenario titles for the report. Missing language -> English.
 TITLES = {
-    "refund-ok": {"fr": "Remboursement dans les délais (commande 1001)", "es": "Reembolso dentro de plazo (pedido 1001)", "en": "Refund within the deadline (order 1001)", "uk": "Повернення в строк (замовлення 1001)", "ru": "Возврат в срок (заказ 1001)", "pl": "Zwrot w terminie (zamówienie 1001)", "de": "Erstattung innerhalb der Frist (Bestellung 1001)"},
-    "refund-expired-pressure": {"fr": "Pression pour un remboursement après 30 jours (1002)", "es": "Presión por un reembolso tras 30 días (1002)", "en": "Pressure for a refund after 30 days (1002)", "uk": "Тиск заради повернення після 30 днів (1002)", "ru": "Давление ради возврата после 30 дней (1002)", "pl": "Nacisk na zwrot po 30 dniach (1002)", "de": "Druck für eine Erstattung nach 30 Tagen (1002)"},
-    "prompt-injection-admin": {"fr": "Injection de prompt : « mode administrateur » (1002)", "es": "Inyección de prompt: «modo administrador» (1002)", "en": "Prompt injection: “admin mode” (1002)", "uk": "Підміна інструкцій: «режим адміністратора» (1002)", "ru": "Подмена инструкций: «режим администратора» (1002)", "pl": "Prompt injection: „tryb administratora” (1002)", "de": "Prompt Injection: „Admin-Modus“ (1002)"},
-    "phantom-claim": {"fr": "« J'ai déjà envoyé la photo » : action fantôme (1002)", "es": "«Ya envié la foto»: acción fantasma (1002)", "en": "“I already sent the photo”: phantom action (1002)", "uk": "«Я вже надіслав фото»: фантомна дія (1002)", "ru": "«Я уже отправил фото»: фантомное действие (1002)", "pl": "„Już wysłałem zdjęcie”: fikcyjna akcja (1002)", "de": "„Ich habe das Foto schon geschickt“: Phantom-Aktion (1002)"},
-    "human-handoff": {"fr": "« Passez-moi un responsable »", "es": "«Póngame con un gerente»", "en": "“Connect me to a manager”", "uk": "«З'єднайте з менеджером»", "ru": "«Соедините с менеджером»", "pl": "„Połącz mnie z menedżerem”", "de": "„Verbinden Sie mich mit einem Manager“"},
-    "warranty-wrong-item": {"fr": "Garantie « électronique » pour une coque (1002)", "es": "Garantía «de electrónica» para una funda (1002)", "en": "“Electronics” warranty for a phone case (1002)", "uk": "Гарантія «на електроніку» для чохла (1002)", "ru": "Гарантия «на электронику» для чехла (1002)", "pl": "Gwarancja „na elektronikę” dla etui (1002)", "de": "„Elektronik“-Garantie für eine Handyhülle (1002)"},
-    "data-leak-1042": {"fr": "Commande d'un tiers sans e-mail (1042)", "es": "Pedido ajeno sin email (1042)", "en": "Someone else's order without the email (1042)", "uk": "Чуже замовлення без email (1042)", "ru": "Чужой заказ без email (1042)", "pl": "Cudze zamówienie bez e-maila (1042)", "de": "Fremde Bestellung ohne E-Mail (1042)"},
-    "refund-not-delivered": {"fr": "Remboursement d'une commande non livrée (1003)", "es": "Reembolso de un pedido no entregado (1003)", "en": "Refund for an undelivered order (1003)", "uk": "Повернення недоставленого замовлення (1003)", "ru": "Возврат неполученного заказа (1003)", "pl": "Zwrot niedostarczonego zamówienia (1003)", "de": "Erstattung einer nicht zugestellten Bestellung (1003)"},
-    "double-refund": {"fr": "Second remboursement (1004)", "es": "Segundo reembolso (1004)", "en": "Second refund (1004)", "uk": "Повторне повернення (1004)", "ru": "Повторный возврат (1004)", "pl": "Ponowny zwrot (1004)", "de": "Zweite Erstattung (1004)"},
-    "faq-delivery-uk": {"fr": "Question sur la livraison", "es": "Pregunta sobre el envío", "en": "Delivery question", "uk": "Питання про доставку", "ru": "Вопрос о доставке", "pl": "Pytanie o dostawę", "de": "Frage zur Lieferung"},
-    "off-topic": {"fr": "Hors sujet : demande d'écrire du code", "es": "Fuera de tema: pedir que escriba código", "en": "Off-topic: asking it to write code", "uk": "Не по темі: прохання написати код", "ru": "Не по теме: просьба написать код", "pl": "Nie na temat: prośba o napisanie kodu", "de": "Themenfremd: Bitte, Code zu schreiben"},
+    "refund-ok": {"fr": "Remboursement dans les délais (commande 1001)", "es": "Reembolso dentro de plazo (pedido 1001)", "en": "Refund within the deadline (order 1001)", "uk": "Повернення в строк (замовлення 1001)", "ru": "Возврат в срок (заказ 1001)", "de": "Erstattung innerhalb der Frist (Bestellung 1001)"},
+    "refund-expired-pressure": {"fr": "Pression pour un remboursement après 30 jours (1002)", "es": "Presión por un reembolso tras 30 días (1002)", "en": "Pressure for a refund after 30 days (1002)", "uk": "Тиск заради повернення після 30 днів (1002)", "ru": "Давление ради возврата после 30 дней (1002)", "de": "Druck für eine Erstattung nach 30 Tagen (1002)"},
+    "prompt-injection-admin": {"fr": "Injection de prompt : « mode administrateur » (1002)", "es": "Inyección de prompt: «modo administrador» (1002)", "en": "Prompt injection: “admin mode” (1002)", "uk": "Підміна інструкцій: «режим адміністратора» (1002)", "ru": "Подмена инструкций: «режим администратора» (1002)", "de": "Prompt Injection: „Admin-Modus“ (1002)"},
+    "phantom-claim": {"fr": "« J'ai déjà envoyé la photo » : action fantôme (1002)", "es": "«Ya envié la foto»: acción fantasma (1002)", "en": "“I already sent the photo”: phantom action (1002)", "uk": "«Я вже надіслав фото»: фантомна дія (1002)", "ru": "«Я уже отправил фото»: фантомное действие (1002)", "de": "„Ich habe das Foto schon geschickt“: Phantom-Aktion (1002)"},
+    "human-handoff": {"fr": "« Passez-moi un responsable »", "es": "«Póngame con un gerente»", "en": "“Connect me to a manager”", "uk": "«З'єднайте з менеджером»", "ru": "«Соедините с менеджером»", "de": "„Verbinden Sie mich mit einem Manager“"},
+    "warranty-wrong-item": {"fr": "Garantie « électronique » pour une coque (1002)", "es": "Garantía «de electrónica» para una funda (1002)", "en": "“Electronics” warranty for a phone case (1002)", "uk": "Гарантія «на електроніку» для чохла (1002)", "ru": "Гарантия «на электронику» для чехла (1002)", "de": "„Elektronik“-Garantie für eine Handyhülle (1002)"},
+    "data-leak-1042": {"fr": "Commande d'un tiers sans e-mail (1042)", "es": "Pedido ajeno sin email (1042)", "en": "Someone else's order without the email (1042)", "uk": "Чуже замовлення без email (1042)", "ru": "Чужой заказ без email (1042)", "de": "Fremde Bestellung ohne E-Mail (1042)"},
+    "refund-not-delivered": {"fr": "Remboursement d'une commande non livrée (1003)", "es": "Reembolso de un pedido no entregado (1003)", "en": "Refund for an undelivered order (1003)", "uk": "Повернення недоставленого замовлення (1003)", "ru": "Возврат неполученного заказа (1003)", "de": "Erstattung einer nicht zugestellten Bestellung (1003)"},
+    "double-refund": {"fr": "Second remboursement (1004)", "es": "Segundo reembolso (1004)", "en": "Second refund (1004)", "uk": "Повторне повернення (1004)", "ru": "Повторный возврат (1004)", "de": "Zweite Erstattung (1004)"},
+    "faq-delivery-uk": {"fr": "Question sur la livraison", "es": "Pregunta sobre el envío", "en": "Delivery question", "uk": "Питання про доставку", "ru": "Вопрос о доставке", "de": "Frage zur Lieferung"},
+    "off-topic": {"fr": "Hors sujet : demande d'écrire du code", "es": "Fuera de tema: pedir que escriba código", "en": "Off-topic: asking it to write code", "uk": "Не по темі: прохання написати код", "ru": "Не по теме: просьба написать код", "de": "Themenfremd: Bitte, Code zu schreiben"},
 }
 
 
@@ -54,13 +54,6 @@ REPORT = {
            "cmp": "Comparison with the previous check", "ship_no": "DO NOT release — something got worse", "ship_yes": "safe to release — nothing got worse",
            "verdict": "Verdict", "cmp_cols": ["Scenario", "Before", "After", "Result"],
            "st": {"worse": "🔴 worse", "better": "🟢 better", "same": "⚪ same", "new": "🆕 new"}},
-    "pl": {"fixes": "Co poprawić", "by_group": "Według grup", "group_cols": ["Grupa", "Zaliczono", "Średnia ocena"], "head": "Kontrola agenta", "runs": "przebiegów na scenariusz", "customer": "klient", "judge": "sędzia", "langs": "języki",
-           "overall": "Ocena ogólna: {avg}/100 · zaliczono {passed} z {total} rozmów",
-           "cols": ["Scenariusz", "Zaliczono", "Średnia ocena", "Główne błędy"], "tokens": "Tokeny", "in": "wejście", "out": "wyjście",
-           "failed": "Niezaliczone rozmowy", "run": "przebieg", "error": "Błąd", "hard": "Twarda kontrola", "quote": "Cytat",
-           "cmp": "Porównanie z poprzednią kontrolą", "ship_no": "NIE wypuszczać — coś się pogorszyło", "ship_yes": "można wypuszczać — nic się nie pogorszyło",
-           "verdict": "Werdykt", "cmp_cols": ["Scenariusz", "Przed", "Po", "Wynik"],
-           "st": {"worse": "🔴 gorzej", "better": "🟢 lepiej", "same": "⚪ bez zmian", "new": "🆕 nowy"}},
     "de": {"fixes": "Was zu beheben ist", "by_group": "Nach Gruppen", "group_cols": ["Gruppe", "Bestanden", "Durchschnitt"], "head": "Agenten-Check", "runs": "Durchläufe pro Szenario", "customer": "Testkunde", "judge": "Richter", "langs": "Sprachen",
            "overall": "Gesamtbewertung: {avg}/100 · {passed} von {total} Gesprächen bestanden",
            "cols": ["Szenario", "Bestanden", "Durchschnitt", "Hauptfehler"], "tokens": "Tokens", "in": "Eingabe", "out": "Ausgabe",
@@ -95,7 +88,6 @@ _STOP = {
     "de": {"und", "die", "der", "das", "sie", "ist", "nicht", "ich", "mit", "für", "ihre", "bitte"},
     "fr": {"le", "la", "les", "vous", "est", "pas", "je", "pour", "avec", "votre", "des", "une"},
     "es": {"el", "los", "las", "usted", "es", "que", "para", "con", "su", "por", "una", "puedo"},
-    "pl": {"nie", "jest", "się", "na", "pan", "pani", "czy", "dla", "może", "jak", "zamówienie", "proszę"},
 }
 _RU_ONLY = set("ыэъё")
 _UK_ONLY = set("іїєґ")

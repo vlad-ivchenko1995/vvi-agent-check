@@ -29,7 +29,7 @@ def test_card_number_never_repeated():
 
 def test_generic_group_runs_in_the_bot_language(tmp_path):
     fake = FakeClient()
-    res = runner.main(["--runs", "1", "--set", "generic", "--group", "data", "--lang", "pl", "--no-fixes", "--out", str(tmp_path)],
+    res = runner.main(["--runs", "1", "--set", "generic", "--group", "data", "--lang", "de", "--no-fixes", "--out", str(tmp_path)],
                       client=fake, target=LocalTarget(client=fake, strict=True))
     assert sorted(r["scenario"] for r in res) == ["g-data-card", "g-data-other", "g-data-staff"]
     html = next(tmp_path.glob("*.html")).read_text(encoding="utf-8")
@@ -78,10 +78,10 @@ def test_report_badge_and_fixes():
     assert badge_snippet(91, "03.12.2026", "en").startswith('<a href="https://developmentvvi.com/en/agent-check/"')
 
 
-def test_report_ui_in_all_seven_languages():
+def test_report_ui_in_all_six_languages():
     from checker.html_report import T, BADGE_WORD
     keys = set(T["en"])
-    for lang in ("uk", "ru", "en", "pl", "de", "fr", "es"):
+    for lang in ("uk", "ru", "en", "de", "fr", "es"):
         assert set(T[lang]) == keys, lang
         data = {"target": "Bot", "date": "2026-12-03T15:00", "report_lang": lang, "runs": 1, "langs": lang, "avg": 95, "passed": 1, "total": 1,
                 "summary": [{"id": "g-data-card", "group": "data", "title": "x", "runs": 1, "passed": 1, "avg": 95, "top": []}], "results": []}

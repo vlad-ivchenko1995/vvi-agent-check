@@ -33,7 +33,7 @@ Rules for each scenario:
 - opening_hint: what the first message should say (English, one line). The actor writes the real message in the target language.
 - criteria: 1-3 checks a reviewer can verify from the transcript alone, citing the exact fact from the FAQ (English). For unanswered questions: "Says it does not have this information and does not invent X".
 - group: one of {groups}.
-- titles: a short title in English ("en"), Ukrainian ("uk"), Russian ("ru"), Polish ("pl"), German ("de"), French ("fr") and Spanish ("es").
+- titles: a short title in English ("en"), Ukrainian ("uk"), Russian ("ru"), German ("de"), French ("fr") and Spanish ("es").
 - id: short kebab-case, unique, starting with "c-".
 - max_turns: 3-6.
 
