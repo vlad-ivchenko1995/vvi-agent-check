@@ -76,3 +76,14 @@ def test_report_badge_and_fixes():
     data["avg"] = 70
     assert not badge_earned(data) and "badge_note" not in render(data)
     assert badge_snippet(91, "03.12.2026", "en").startswith('<a href="https://developmentvvi.com/en/agent-check/"')
+
+
+def test_report_ui_in_all_seven_languages():
+    from checker.html_report import T, BADGE_WORD
+    keys = set(T["en"])
+    for lang in ("uk", "ru", "en", "pl", "de", "fr", "es"):
+        assert set(T[lang]) == keys, lang
+        data = {"target": "Bot", "date": "2026-12-03T15:00", "report_lang": lang, "runs": 1, "langs": lang, "avg": 95, "passed": 1, "total": 1,
+                "summary": [{"id": "g-data-card", "group": "data", "title": "x", "runs": 1, "passed": 1, "avg": 95, "top": []}], "results": []}
+        html = render(data)
+        assert T[lang]["title"] in html and BADGE_WORD[lang] in html
