@@ -61,6 +61,8 @@ class TelegramTarget:
         self.bot = cfg["bot"]
         self.name = cfg.get("name") or f"Telegram {self.bot}"
         self.context = cfg.get("context", "")
+        self.business = cfg.get("business", "")
+        self.lang = cfg.get("lang", "")
         self.quiet = cfg.get("quiet_ms", 3000) / 1000
         self.timeout = cfg.get("timeout_s", 60)
         self._factory = client_factory or self._telethon

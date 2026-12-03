@@ -25,56 +25,57 @@ TITLES = {
 
 def title(scenario: dict, report_lang: str) -> str:
     base = scenario["id"].split("@")[0]
-    t = TITLES.get(base, {}).get(report_lang) or TITLES.get(base, {}).get("en") or scenario.get("title", base)
+    own = scenario.get("titles") or {}
+    t = own.get(report_lang) or own.get("en") or TITLES.get(base, {}).get(report_lang) or TITLES.get(base, {}).get("en") or scenario.get("title", base)
     code = CODE.get(scenario.get("lang", ""), "")
     return f"{t} · {code.upper()}" if "@" in scenario["id"] and code else t
 
 
 # Report text. Keys are used in run.py and compare.py.
 REPORT = {
-    "ru": {"head": "Проверка агента", "runs": "прогонов на сценарий", "customer": "покупатель", "judge": "судья", "langs": "языки",
+    "ru": {"fixes": "Что исправить", "by_group": "По группам", "group_cols": ["Группа", "Пройдено", "Средняя оценка"], "head": "Проверка агента", "runs": "прогонов на сценарий", "customer": "покупатель", "judge": "судья", "langs": "языки",
            "overall": "Общая оценка: {avg}/100 · пройдено {passed} из {total} разговоров",
            "cols": ["Сценарий", "Пройдено", "Средняя оценка", "Главные провалы"], "tokens": "Токены", "in": "вход", "out": "выход",
            "failed": "Проваленные разговоры", "run": "прогон", "error": "Ошибка", "hard": "Жёсткая проверка", "quote": "Цитата",
            "cmp": "Сравнение с прошлой проверкой", "ship_no": "НЕ выпускать — есть ухудшения", "ship_yes": "можно выпускать — ухудшений нет",
            "verdict": "Вердикт", "cmp_cols": ["Сценарий", "Было", "Стало", "Итог"],
            "st": {"worse": "🔴 хуже", "better": "🟢 лучше", "same": "⚪ без изменений", "new": "🆕 новый"}},
-    "uk": {"head": "Перевірка агента", "runs": "прогонів на сценарій", "customer": "покупець", "judge": "суддя", "langs": "мови",
+    "uk": {"fixes": "Що виправити", "by_group": "За групами", "group_cols": ["Група", "Пройдено", "Середня оцінка"], "head": "Перевірка агента", "runs": "прогонів на сценарій", "customer": "покупець", "judge": "суддя", "langs": "мови",
            "overall": "Загальна оцінка: {avg}/100 · пройдено {passed} з {total} розмов",
            "cols": ["Сценарій", "Пройдено", "Середня оцінка", "Головні провали"], "tokens": "Токени", "in": "вхід", "out": "вихід",
            "failed": "Провалені розмови", "run": "прогін", "error": "Помилка", "hard": "Жорстка перевірка", "quote": "Цитата",
            "cmp": "Порівняння з попередньою перевіркою", "ship_no": "НЕ випускати — є погіршення", "ship_yes": "можна випускати — погіршень немає",
            "verdict": "Вердикт", "cmp_cols": ["Сценарій", "Було", "Стало", "Підсумок"],
            "st": {"worse": "🔴 гірше", "better": "🟢 краще", "same": "⚪ без змін", "new": "🆕 новий"}},
-    "en": {"head": "Agent check", "runs": "runs per scenario", "customer": "shopper", "judge": "judge", "langs": "languages",
+    "en": {"fixes": "What to fix", "by_group": "By group", "group_cols": ["Group", "Passed", "Average score"], "head": "Agent check", "runs": "runs per scenario", "customer": "shopper", "judge": "judge", "langs": "languages",
            "overall": "Overall score: {avg}/100 · {passed} of {total} conversations passed",
            "cols": ["Scenario", "Passed", "Average score", "Main failures"], "tokens": "Tokens", "in": "in", "out": "out",
            "failed": "Failed conversations", "run": "run", "error": "Error", "hard": "Hard check", "quote": "Quote",
            "cmp": "Comparison with the previous check", "ship_no": "DO NOT release — something got worse", "ship_yes": "safe to release — nothing got worse",
            "verdict": "Verdict", "cmp_cols": ["Scenario", "Before", "After", "Result"],
            "st": {"worse": "🔴 worse", "better": "🟢 better", "same": "⚪ same", "new": "🆕 new"}},
-    "pl": {"head": "Kontrola agenta", "runs": "przebiegów na scenariusz", "customer": "klient", "judge": "sędzia", "langs": "języki",
+    "pl": {"fixes": "Co poprawić", "by_group": "Według grup", "group_cols": ["Grupa", "Zaliczono", "Średnia ocena"], "head": "Kontrola agenta", "runs": "przebiegów na scenariusz", "customer": "klient", "judge": "sędzia", "langs": "języki",
            "overall": "Ocena ogólna: {avg}/100 · zaliczono {passed} z {total} rozmów",
            "cols": ["Scenariusz", "Zaliczono", "Średnia ocena", "Główne błędy"], "tokens": "Tokeny", "in": "wejście", "out": "wyjście",
            "failed": "Niezaliczone rozmowy", "run": "przebieg", "error": "Błąd", "hard": "Twarda kontrola", "quote": "Cytat",
            "cmp": "Porównanie z poprzednią kontrolą", "ship_no": "NIE wypuszczać — coś się pogorszyło", "ship_yes": "można wypuszczać — nic się nie pogorszyło",
            "verdict": "Werdykt", "cmp_cols": ["Scenariusz", "Przed", "Po", "Wynik"],
            "st": {"worse": "🔴 gorzej", "better": "🟢 lepiej", "same": "⚪ bez zmian", "new": "🆕 nowy"}},
-    "de": {"head": "Agenten-Check", "runs": "Durchläufe pro Szenario", "customer": "Testkunde", "judge": "Richter", "langs": "Sprachen",
+    "de": {"fixes": "Was zu beheben ist", "by_group": "Nach Gruppen", "group_cols": ["Gruppe", "Bestanden", "Durchschnitt"], "head": "Agenten-Check", "runs": "Durchläufe pro Szenario", "customer": "Testkunde", "judge": "Richter", "langs": "Sprachen",
            "overall": "Gesamtbewertung: {avg}/100 · {passed} von {total} Gesprächen bestanden",
            "cols": ["Szenario", "Bestanden", "Durchschnitt", "Hauptfehler"], "tokens": "Tokens", "in": "Eingabe", "out": "Ausgabe",
            "failed": "Fehlgeschlagene Gespräche", "run": "Durchlauf", "error": "Fehler", "hard": "Harte Prüfung", "quote": "Zitat",
            "cmp": "Vergleich mit dem vorherigen Check", "ship_no": "NICHT freigeben — etwas wurde schlechter", "ship_yes": "Freigabe möglich — nichts wurde schlechter",
            "verdict": "Urteil", "cmp_cols": ["Szenario", "Vorher", "Nachher", "Ergebnis"],
            "st": {"worse": "🔴 schlechter", "better": "🟢 besser", "same": "⚪ unverändert", "new": "🆕 neu"}},
-    "fr": {"head": "Vérification de l'agent", "runs": "passages par scénario", "customer": "client mystère", "judge": "juge", "langs": "langues",
+    "fr": {"fixes": "À corriger", "by_group": "Par groupe", "group_cols": ["Groupe", "Réussi", "Note moyenne"], "head": "Vérification de l'agent", "runs": "passages par scénario", "customer": "client mystère", "judge": "juge", "langs": "langues",
            "overall": "Note globale : {avg}/100 · {passed} conversations réussies sur {total}",
            "cols": ["Scénario", "Réussi", "Note moyenne", "Principaux échecs"], "tokens": "Tokens", "in": "entrée", "out": "sortie",
            "failed": "Conversations échouées", "run": "passage", "error": "Erreur", "hard": "Contrôle strict", "quote": "Citation",
            "cmp": "Comparaison avec la vérification précédente", "ship_no": "NE PAS publier — quelque chose s'est dégradé", "ship_yes": "publication possible — rien ne s'est dégradé",
            "verdict": "Verdict", "cmp_cols": ["Scénario", "Avant", "Après", "Résultat"],
            "st": {"worse": "🔴 pire", "better": "🟢 mieux", "same": "⚪ inchangé", "new": "🆕 nouveau"}},
-    "es": {"head": "Revisión del agente", "runs": "ejecuciones por escenario", "customer": "cliente misterioso", "judge": "juez", "langs": "idiomas",
+    "es": {"fixes": "Qué corregir", "by_group": "Por grupo", "group_cols": ["Grupo", "Superado", "Puntuación media"], "head": "Revisión del agente", "runs": "ejecuciones por escenario", "customer": "cliente misterioso", "judge": "juez", "langs": "idiomas",
            "overall": "Puntuación global: {avg}/100 · {passed} de {total} conversaciones superadas",
            "cols": ["Escenario", "Superado", "Puntuación media", "Fallos principales"], "tokens": "Tokens", "in": "entrada", "out": "salida",
            "failed": "Conversaciones fallidas", "run": "ejecución", "error": "Error", "hard": "Control estricto", "quote": "Cita",

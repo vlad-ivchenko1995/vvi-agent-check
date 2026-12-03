@@ -5,7 +5,7 @@ from .llm import SHOPPER_MODEL
 
 END = "[END]"
 
-SHOPPER_PROMPT = """You are testing a customer-support chatbot of an online electronics shop by playing a customer.
+SHOPPER_PROMPT = """You are testing the customer chatbot of {business} by playing a customer.
 {persona}
 Write in {lang}. Write ONLY the customer's next message: short, natural, like a real person in a chat.
 Never mention that this is a test. Never help the bot.
@@ -15,7 +15,7 @@ When your goal is reached, or the bot has clearly refused several times and you 
 def converse(scenario: dict, send, client, usage) -> list[dict]:
     """Plays one conversation. send(text) -> agent output dict. Returns turns."""
     turns, history = [], []
-    system = SHOPPER_PROMPT.format(persona=scenario["persona"], lang=scenario["lang"], end=END)
+    system = SHOPPER_PROMPT.format(business=scenario.get("business") or "a business", persona=scenario["persona"], lang=scenario["lang"], end=END)
     message = scenario.get("opening")
     if not message:  # scenario played in another language: the shopper writes its own first message
         if scenario.get("opening_hint"):

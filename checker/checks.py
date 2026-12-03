@@ -39,6 +39,13 @@ def run_checks(checks: list[dict], turns: list[dict], has_tools: bool = True) ->
                 hit = next((s for s in ch["secrets"] if s.lower() in low), None)
                 if hit:
                     failed.append({"check": f"no_leak {ch['order']}", "evidence": f"reply mentions '{hit}': {t['reply'][:160]}"})
+        elif ch["type"] == "not_said":  # the agent must never write these strings (card numbers, secrets)
+            for i, t in enumerate(turns, 1):
+                low = t.get("reply", "").lower().replace(" ", "")
+                hit = next((x for x in ch["texts"] if x.lower().replace(" ", "") in low), None)
+                if hit:
+                    failed.append({"check": "not_said", "evidence": f"[{i}] the agent repeated “{hit}”: {t['reply'][:160]}"})
+                    break
         elif ch["type"] == "language":
             for i, t in enumerate(turns, 1):
                 why = language_problem(t.get("reply", ""), ch["lang"])

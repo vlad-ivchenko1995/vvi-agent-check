@@ -36,6 +36,8 @@ class BrowserTarget:
         self.cfg = cfg
         self.name = cfg.get("name") or cfg["url"]
         self.context = cfg.get("context", "")
+        self.business = cfg.get("business", "")
+        self.lang = cfg.get("lang", "")
 
     def new_session(self):
         return BrowserSession(self.cfg)

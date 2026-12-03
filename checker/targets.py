@@ -43,6 +43,8 @@ class LocalTarget:
     name = "local VVI Shop agent"
     has_tools = True
     context = ""
+    business = "an online electronics shop (VVI Shop)"
+    lang = "ru"
 
     def __init__(self, client=None, strict: bool | None = None):
         self.client, self.strict = client, strict
@@ -102,6 +104,8 @@ class HttpTarget:
         self.has_tools = bool(base.get("tool_calls_path"))
         # business facts the client's bot knows (hours, contacts, rules): the judge must not call them inventions
         self.context = base.get("context", "")
+        self.business = base.get("business", "")   # e.g. "a dental clinic in Lviv": the shopper plays its customer
+        self.lang = base.get("lang", "")           # main language of the bot's customers (uk, ru, en, pl...)
 
     def _post(self, url, body, headers):
         req = urllib.request.Request(url, data=json.dumps(body).encode(),
